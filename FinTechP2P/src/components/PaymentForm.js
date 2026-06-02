@@ -13,12 +13,12 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useMessage } from '../context/MessageContext';
 
 /**
  * Formate un montant en devise GNF.
@@ -43,6 +43,7 @@ const formatGNF = (amount) => {
  */
 export default function PaymentForm({ loan, onSubmit, loading = false, onCancel }) {
   const { theme } = useTheme();
+  const { showMessage } = useMessage();
   const styles = makeStyles(theme);
 
   const [amount, setAmount] = useState('');
@@ -53,19 +54,20 @@ export default function PaymentForm({ loan, onSubmit, loading = false, onCancel 
   // ─── Validation ──────────────────────────────────────────────────────────
   const validate = useCallback(() => {
     if (!amount || amountNum <= 0) {
-      Alert.alert('Montant invalide', 'Le montant doit être supérieur à 0 GNF.');
+      showMessage('Montant invalide', 'Le montant doit être supérieur à 0 GNF.', 'warning');
       return false;
     }
     // Règle métier : on ne peut pas rembourser plus que le solde restant
     if (amountNum > remainingBalance) {
-      Alert.alert(
+      showMessage(
         'Montant excessif',
-        `Le remboursement (${formatGNF(amountNum)}) dépasse le solde restant (${formatGNF(remainingBalance)}).`
+        `Le remboursement (${formatGNF(amountNum)}) dépasse le solde restant (${formatGNF(remainingBalance)}).`,
+        'warning'
       );
       return false;
     }
     return true;
-  }, [amount, amountNum, remainingBalance]);
+  }, [amount, amountNum, remainingBalance, showMessage]);
 
   // ─── Soumission ──────────────────────────────────────────────────────────
   const handleSubmit = useCallback(() => {

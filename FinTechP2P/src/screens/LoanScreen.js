@@ -13,8 +13,6 @@ import {
   SafeAreaView,
   StatusBar,
   FlatList,
-  Modal,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
@@ -26,6 +24,7 @@ import {
   deleteLoanAPI,
   selectLoans,
   selectLoansLoading,
+} from '../redux/loanSlice';
 import { Ionicons } from '@expo/vector-icons';
 import { useMessage } from '../context/MessageContext';
 
@@ -164,38 +163,36 @@ export default function LoanScreen({ navigation }) {
         />
       )}
 
-      {/* ─── Modals ───────────────────────────────────── */}
+      {/* ─── Modals (Remplacés par des Views absolues pour éviter les conflits) ───────────────────────────────────── */}
       {/* Modal Création de Prêt */}
-      <Modal visible={showLoanForm} animationType="slide" transparent={true}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <LoanForm
-              onSubmit={handleCreateLoan}
-              onCancel={() => setShowLoanForm(false)}
-              loading={isSubmitting}
-            />
+      {showLoanForm && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 1000, elevation: 1000 }]}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <LoanForm
+                onSubmit={handleCreateLoan}
+                onCancel={() => setShowLoanForm(false)}
+                loading={isSubmitting}
+              />
+            </View>
           </View>
         </View>
-      </Modal>
+      )}
 
       {/* Modal Remboursement */}
-      <Modal
-        visible={!!selectedLoanForRepay}
-        animationType="slide"
-        transparent={true}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            {selectedLoanForRepay && (
+      {!!selectedLoanForRepay && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 1000, elevation: 1000 }]}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
               <PaymentForm
                 loan={selectedLoanForRepay}
                 onSubmit={handleRepay}
                 onCancel={() => setSelectedLoanForRepay(null)}
               />
-            )}
+            </View>
           </View>
         </View>
-      </Modal>
+      )}
     </SafeAreaView>
   );
 }

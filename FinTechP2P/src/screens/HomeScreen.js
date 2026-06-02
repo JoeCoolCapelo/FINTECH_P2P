@@ -4,7 +4,7 @@
  * Connecté à Redux pour l'affichage des statistiques et à Zustand pour l'utilisateur.
  */
 
-import React, { useEffect, useCallback, useState } from 'react';
+import React, { useEffect, useCallback, useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,8 @@ import {
   SafeAreaView,
   StatusBar,
   RefreshControl,
-  Alert,
+  Animated,
+  Easing,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../context/ThemeContext';
@@ -52,6 +53,38 @@ export default function HomeScreen({ navigation }) {
   const dispatch = useDispatch();
   const statistics = useSelector(selectStatistics);
   const isLoading = useSelector(selectLoansLoading);
+
+  // ─── Animations d'entrée ────────────────────────────────────────────
+  const headerAnim   = useRef(new Animated.Value(0)).current;
+  const walletAnim   = useRef(new Animated.Value(0)).current;
+  const dashAnim     = useRef(new Animated.Value(0)).current;
+  const actionsAnim  = useRef(new Animated.Value(0)).current;
+  const tipAnim      = useRef(new Animated.Value(0)).current;
+
+  const makeSlide = (anim, delay) =>
+    Animated.timing(anim, {
+      toValue: 1,
+      duration: 500,
+      delay,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+
+  useEffect(() => {
+    Animated.stagger(100, [
+      makeSlide(headerAnim, 0),
+      makeSlide(walletAnim, 0),
+      makeSlide(dashAnim, 0),
+      makeSlide(actionsAnim, 0),
+      makeSlide(tipAnim, 0),
+    ]).start();
+  }, []);
+
+  const animStyle = (anim, offsetY = 30) => ({
+    opacity: anim,
+    transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [offsetY, 0] }) }],
+  });
+  // ────────────────────────────────────────────────────────────────────
 
   useEffect(() => {
     dispatch(fetchLoans());
@@ -119,90 +152,96 @@ export default function HomeScreen({ navigation }) {
         }
       >
         {/* ─── Header Utilisateur ─────────────────────────────────── */}
-        <View style={styles.header}>
-          {/* Avatar + Nom */}
-          <View style={styles.userInfo}>
-            <UserAvatar size={48} showEdit={false} />
-            <View style={styles.userNameWrap}>
-              <Text style={[styles.userName, { color: theme.text }]} numberOfLines={1}>
-                {user?.name || 'Utilisateur'}
-              </Text>
-              <Text style={[styles.userSub, { color: theme.textSecondary }]}>
-                Tableau de bord
-              </Text>
-            </View>
-          </View>
-
-          {/* Actions */}
-          <View style={styles.headerActions}>
-            <TouchableOpacity
-              style={[styles.iconBtn, { backgroundColor: theme.surface }]}
-              onPress={toggleTheme}
-              activeOpacity={0.8}
-            >
-              <Ionicons name={isDark ? 'sunny-outline' : 'moon-outline'} size={20} color={theme.text} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.iconBtn, { backgroundColor: '#FF3B3015' }]}
-              onPress={handleLogout}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="log-out-outline" size={20} color="#FF3B30" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* ─── Carte Portefeuille ─────────────────────────────── */}
-        <LinearGradient
-          colors={['#1a73e8', '#0d47a1']}
-          start={[0, 0]}
-          end={[1, 1]}
-          style={styles.walletCard}
-        >
-          <View style={styles.walletCircle1} />
-          <View style={styles.walletCircle2} />
-
-          <View style={styles.walletTop}>
-            <View>
-              <Text style={styles.walletLabel}>Solde disponible</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={styles.walletBalance}>
-                  {showWalletBalance ? formatGNF(walletBalance) : '**** GNF'}
+        <Animated.View style={animStyle(headerAnim, 25)}>
+          <View style={styles.header}>
+            {/* Avatar + Nom */}
+            <View style={styles.userInfo}>
+              <UserAvatar size={48} showEdit={false} />
+              <View style={styles.userNameWrap}>
+                <Text style={[styles.userName, { color: theme.text }]} numberOfLines={1}>
+                  {user?.name || 'Utilisateur'}
                 </Text>
-                <TouchableOpacity onPress={() => setShowWalletBalance(!showWalletBalance)} activeOpacity={0.7} style={{ padding: 4 }}>
-                  <Ionicons name={showWalletBalance ? "eye-off-outline" : "eye-outline"} size={24} color="rgba(255,255,255,0.8)" />
-                </TouchableOpacity>
+                <Text style={[styles.userSub, { color: theme.textSecondary }]}>
+                  Tableau de bord
+                </Text>
               </View>
             </View>
-            <View style={styles.walletIconWrap}>
-              <Ionicons name="wallet-outline" size={28} color="rgba(255,255,255,0.9)" />
-            </View>
-          </View>
 
-          <View style={styles.walletBottom}>
-            <View style={styles.walletMeta}>
-              <Ionicons name="person-outline" size={14} color="rgba(255,255,255,0.7)" />
-              <Text style={styles.walletMetaText}>{user?.name || '—'}</Text>
+            {/* Actions */}
+            <View style={styles.headerActions}>
+              <TouchableOpacity
+                style={[styles.iconBtn, { backgroundColor: theme.surface }]}
+                onPress={toggleTheme}
+                activeOpacity={0.8}
+              >
+                <Ionicons name={isDark ? 'sunny-outline' : 'moon-outline'} size={20} color={theme.text} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.iconBtn, { backgroundColor: '#FF3B3015' }]}
+                onPress={handleLogout}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="log-out-outline" size={20} color="#FF3B30" />
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              style={styles.rechargeBtn}
-              onPress={handleDeposit}
-              disabled={isDepositing}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="add-outline" size={16} color="#1a73e8" />
-              <Text style={styles.rechargeBtnText}>
-                {isDepositing ? 'Rechargement...' : 'Recharger'}
-              </Text>
-            </TouchableOpacity>
           </View>
-        </LinearGradient>
+        </Animated.View>
+
+        {/* ─── Carte Portefeuille ─────────────────────────────── */}
+        <Animated.View style={animStyle(walletAnim, 35)}>
+          <LinearGradient
+            colors={['#1a73e8', '#0d47a1']}
+            start={[0, 0]}
+            end={[1, 1]}
+            style={styles.walletCard}
+          >
+            <View style={styles.walletCircle1} />
+            <View style={styles.walletCircle2} />
+
+            <View style={styles.walletTop}>
+              <View>
+                <Text style={styles.walletLabel}>Solde disponible</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Text style={styles.walletBalance}>
+                    {showWalletBalance ? formatGNF(walletBalance) : '**** GNF'}
+                  </Text>
+                  <TouchableOpacity onPress={() => setShowWalletBalance(!showWalletBalance)} activeOpacity={0.7} style={{ padding: 4 }}>
+                    <Ionicons name={showWalletBalance ? "eye-off-outline" : "eye-outline"} size={24} color="rgba(255,255,255,0.8)" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+              <View style={styles.walletIconWrap}>
+                <Ionicons name="wallet-outline" size={28} color="rgba(255,255,255,0.9)" />
+              </View>
+            </View>
+
+            <View style={styles.walletBottom}>
+              <View style={styles.walletMeta}>
+                <Ionicons name="person-outline" size={14} color="rgba(255,255,255,0.7)" />
+                <Text style={styles.walletMetaText}>{user?.name || '—'}</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.rechargeBtn}
+                onPress={handleDeposit}
+                disabled={isDepositing}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="add-outline" size={16} color="#1a73e8" />
+                <Text style={styles.rechargeBtnText}>
+                  {isDepositing ? 'Rechargement...' : 'Recharger'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </LinearGradient>
+        </Animated.View>
 
         {/* ─── Dashboard KPI ─────────────────────────────────── */}
-        <Dashboard statistics={statistics} loading={isLoading} />
+        <Animated.View style={animStyle(dashAnim, 40)}>
+          <Dashboard statistics={statistics} loading={isLoading} />
+        </Animated.View>
 
         {/* ─── Actions Rapides ────────────────────────────────── */}
-        <View style={[styles.section, { marginTop: 24 }]}>
+        <Animated.View style={[animStyle(actionsAnim, 45), styles.section, { marginTop: 24 }]}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Actions rapides</Text>
           <View style={styles.actionsGrid}>
 
@@ -255,18 +294,20 @@ export default function HomeScreen({ navigation }) {
             </TouchableOpacity>
 
           </View>
-        </View>
+        </Animated.View>
 
         {/* ─── Astuce ─────────────────────────────────────────── */}
-        <View style={[styles.tipCard, { backgroundColor: '#1a73e810', borderColor: '#1a73e830' }]}>
-          <Ionicons name="bulb-outline" size={22} color="#1a73e8" style={{ marginRight: 12 }} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.tipTitle, { color: theme.text }]}>Bon à savoir</Text>
-            <Text style={[styles.tipText, { color: theme.textSecondary }]}>
-              Rechargez votre compte avant de créer un prêt. Le montant prêté est automatiquement déduit de votre solde.
-            </Text>
+        <Animated.View style={animStyle(tipAnim, 50)}>
+          <View style={[styles.tipCard, { backgroundColor: '#1a73e810', borderColor: '#1a73e830' }]}>
+            <Ionicons name="bulb-outline" size={22} color="#1a73e8" style={{ marginRight: 12 }} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.tipTitle, { color: theme.text }]}>Bon à savoir</Text>
+              <Text style={[styles.tipText, { color: theme.textSecondary }]}>
+                Rechargez votre compte avant de créer un prêt. Le montant prêté est automatiquement déduit de votre solde.
+              </Text>
+            </View>
           </View>
-        </View>
+        </Animated.View>
 
       </ScrollView>
 

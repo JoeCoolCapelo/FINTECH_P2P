@@ -13,12 +13,12 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useMessage } from '../context/MessageContext';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
@@ -44,6 +44,7 @@ const formatGNF = (amount) => {
  */
 export default function LoanForm({ onSubmit, loading = false, onCancel }) {
   const { theme, isDark } = useTheme();
+  const { showMessage } = useMessage();
   const styles = makeStyles(theme);
 
   // ─── State du formulaire ─────────────────────────────────────────────────
@@ -61,26 +62,25 @@ export default function LoanForm({ onSubmit, loading = false, onCancel }) {
     (principalNum + (principalNum * rateNum) / 100).toFixed(2)
   );
 
-  // ─── Validation du formulaire ────────────────────────────────────────────
   const validate = useCallback(() => {
     if (!borrower.trim()) {
-      Alert.alert('Erreur', "Veuillez entrer le nom de l'emprunteur.");
+      showMessage('Erreur', "Veuillez entrer le nom de l'emprunteur.", 'warning');
       return false;
     }
     if (!principal || principalNum <= 0) {
-      Alert.alert('Erreur', 'Le montant doit être supérieur à 0 GNF.');
+      showMessage('Erreur', 'Le montant doit être supérieur à 0 GNF.', 'warning');
       return false;
     }
     if (!rate || rateNum < 0) {
-      Alert.alert('Erreur', 'Le taux d\'intérêt doit être ≥ 0%.');
+      showMessage('Erreur', "Le taux d'intérêt doit être ≥ 0%.", 'warning');
       return false;
     }
     if (!dueDate) {
-      Alert.alert('Erreur', "Veuillez choisir une date d'échéance.");
+      showMessage('Erreur', "Veuillez choisir une date d'échéance.", 'warning');
       return false;
     }
     return true;
-  }, [borrower, principal, principalNum, rate, rateNum, dueDate]);
+  }, [borrower, principal, principalNum, rate, rateNum, dueDate, showMessage]);
 
   // ─── Soumission ──────────────────────────────────────────────────────────
   const handleSubmit = useCallback(async () => {
