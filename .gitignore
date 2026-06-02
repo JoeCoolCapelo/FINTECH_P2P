@@ -1,0 +1,12 @@
+node_modules/
+FinTechP2P/node_modules/
+backend/node_modules/
+.expo/
+FinTechP2P/.expo/
+.env
+backend/.env
+FinTechP2P/.env
+dist/
+build/
+*.log
+.DS_Store
